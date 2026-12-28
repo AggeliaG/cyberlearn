@@ -34,7 +34,7 @@ nmap -sV -p 1-1000 192.168.1.1`,
             heading: 'Points clés',
             list: [
               'Chaque couche peut être ciblée par des attaques spécifiques',
-              'L\'encapsulation protège les données entre les couches',
+              'L\'encapsulation ajoute un en-tête à chaque couche, mais ne chiffre pas les données',
               'ARP spoofing cible la couche 2, IP spoofing la couche 3',
               'Les pare-feu filtrent principalement aux couches 3 et 4',
             ],
@@ -126,11 +126,11 @@ AllowedIPs = 10.0.0.2/32`,
             heading: 'AES en pratique',
             text: 'AES (Advanced Encryption Standard) est le standard actuel, avec des tailles de clé de 128, 192 ou 256 bits :',
             code: `# Chiffrer un fichier avec AES-256-CBC
-openssl enc -aes-256-cbc -salt \\
+openssl enc -aes-256-cbc -salt -pbkdf2 \\
   -in secret.txt -out secret.enc
 
 # Déchiffrer
-openssl enc -d -aes-256-cbc \\
+openssl enc -d -aes-256-cbc -pbkdf2 \\
   -in secret.enc -out secret.txt`,
           },
           {
@@ -150,7 +150,7 @@ openssl enc -d -aes-256-cbc \\
           { heading: 'Clés publique et privée', text: 'Le chiffrement asymétrique utilise une paire de clés mathématiquement liées. La clé publique chiffre, la clé privée déchiffre. Cela résout le problème de distribution des clés du chiffrement symétrique.' },
           {
             heading: 'RSA et les courbes elliptiques',
-            text: 'RSA repose sur la difficulté de factoriser de grands nombres premiers. Les courbes elliptiques (ECC) offrent une sécurité équivalente avec des clés bien plus courtes :',
+            text: 'RSA repose sur la difficulté de factoriser le produit de deux grands nombres premiers. Les courbes elliptiques (ECC) offrent une sécurité équivalente avec des clés bien plus courtes :',
             code: `# Générer une paire de clés RSA 4096 bits
 openssl genrsa -out private.pem 4096
 openssl rsa -in private.pem -pubout -out public.pem
@@ -162,7 +162,7 @@ openssl ecparam -genkey -name prime256v1 \\
           {
             heading: 'À retenir',
             list: [
-              'RSA 2048 bits ≈ ECC 256 bits en sécurité',
+              'RSA 3072 bits ≈ ECC 256 bits en sécurité (environ 128 bits)',
               'L\'asymétrique est 1000× plus lent que le symétrique',
               'TLS utilise l\'asymétrique pour l\'échange de clés, puis le symétrique',
               'La cryptographie post-quantique prépare l\'après-RSA',
@@ -198,7 +198,7 @@ python3 -c "import bcrypt; \\
     ],
     quiz: [
       { q: 'Quel mode AES est considéré comme dangereux ?', options: ['GCM', 'CBC', 'ECB', 'CTR'], answer: 2, explanation: 'Le mode ECB chiffre chaque bloc indépendamment, ce qui peut révéler des motifs dans les données (comme le montre le célèbre exemple du pingouin ECB).' },
-      { q: 'RSA 2048 bits offre une sécurité équivalente à :', options: ['ECC 128 bits', 'ECC 256 bits', 'ECC 512 bits', 'ECC 1024 bits'], answer: 1, explanation: 'Grâce aux propriétés mathématiques des courbes elliptiques, ECC 256 bits offre une sécurité comparable à RSA 2048 bits avec des clés beaucoup plus courtes.' },
+      { q: 'RSA 3072 bits offre une sécurité équivalente à :', options: ['ECC 128 bits', 'ECC 256 bits', 'ECC 512 bits', 'ECC 1024 bits'], answer: 1, explanation: 'Grâce aux propriétés mathématiques des courbes elliptiques, ECC 256 bits offre une sécurité comparable à RSA 3072 bits avec des clés beaucoup plus courtes.' },
       { q: 'Quel algorithme de hachage est recommandé pour les mots de passe ?', options: ['MD5', 'SHA-256', 'SHA-1', 'Argon2'], answer: 3, explanation: 'Argon2 (vainqueur de la Password Hashing Competition 2015) est conçu spécialement pour le hachage de mots de passe, avec un coût mémoire et temps ajustable.' },
       { q: 'Que combine une signature numérique ?', options: ['Deux clés symétriques', 'Hachage et chiffrement asymétrique', 'Deux fonctions de hachage', 'VPN et chiffrement'], answer: 1, explanation: 'On hache le message pour obtenir une empreinte fixe, puis on chiffre cette empreinte avec la clé privée de l\'expéditeur.' },
       { q: 'Pourquoi TLS utilise-t-il les deux types de chiffrement ?', options: ['Par redondance de sécurité', 'L\'asymétrique échange la clé, le symétrique chiffre les données', 'Le symétrique n\'est pas assez sûr seul', 'C\'est une obligation légale'], answer: 1, explanation: 'L\'asymétrique est trop lent pour chiffrer tout le flux. TLS l\'utilise pour échanger en sécurité une clé symétrique de session, puis chiffre les données avec cette clé.' },

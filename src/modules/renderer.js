@@ -12,7 +12,40 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
-/** Page d'accueil avec la grille de modules. */
+/** Grille des modules, partagée par l'accueil et la page Modules. */
+function renderModulesGrid(progress) {
+  return `
+    <div class="modules-grid">
+      ${MODULES.map(m => {
+        const p = getModuleProgress(progress, m.id);
+        return `
+          <div class="module-card" tabindex="0" role="button" data-module="${m.id}">
+            <div class="module-icon">${m.icon}</div>
+            <h3>${m.title}</h3>
+            <p>${m.desc}</p>
+            <div class="module-meta">
+              <span>${m.lessons.length} leçons + quiz</span>
+              <div class="module-progress-bar">
+                <div class="module-progress-fill" style="width:${p.pct}%"></div>
+              </div>
+              <span>${p.pct}%</span>
+            </div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+/** Page Modules : la grille seule. */
+export function renderModules(progress) {
+  return `
+    <div class="view-header">
+      <h2>Tous les modules</h2>
+    </div>
+
+    ${renderModulesGrid(progress)}`;
+}
+
+/** Page d'accueil : présentation, statistiques et modules. */
 export function renderHome(progress) {
   const stats = getTotalStats(progress);
 
@@ -37,24 +70,7 @@ export function renderHome(progress) {
       </div>
     </div>
 
-    <div class="modules-grid">
-      ${MODULES.map(m => {
-        const p = getModuleProgress(progress, m.id);
-        return `
-          <div class="module-card" tabindex="0" role="button" data-module="${m.id}">
-            <div class="module-icon">${m.icon}</div>
-            <h3>${m.title}</h3>
-            <p>${m.desc}</p>
-            <div class="module-meta">
-              <span>${m.lessons.length} leçons + quiz</span>
-              <div class="module-progress-bar">
-                <div class="module-progress-fill" style="width:${p.pct}%"></div>
-              </div>
-              <span>${p.pct}%</span>
-            </div>
-          </div>`;
-      }).join('')}
-    </div>`;
+    ${renderModulesGrid(progress)}`;
 }
 
 /** Liste des leçons d'un module. */
@@ -66,7 +82,7 @@ export function renderLessons(moduleId, progress) {
 
   return `
     <div class="view-header">
-      <button class="back-btn" data-action="back-home" aria-label="Retour">←</button>
+      <button class="back-btn" data-action="back-modules" aria-label="Retour">←</button>
       <h2>${mod.icon} ${mod.title}</h2>
     </div>
 
@@ -150,10 +166,10 @@ export function renderQuiz(moduleId, quizState) {
       </div>
 
       <div class="quiz-question">
-        <p>${q.q}</p>
+        <p data-focus="question" tabindex="-1">${q.q}</p>
 
         <div class="quiz-options">
-          ${q.options.map((opt, i) => {
+          ${quizState.orders[quizState.current].map((i, position) => {
             let cls = 'quiz-option';
             if (answered) {
               if (i === q.answer) cls += ' correct';
@@ -163,14 +179,14 @@ export function renderQuiz(moduleId, quizState) {
             }
             return `
               <div class="${cls}" tabindex="0" role="button" data-opt="${i}">
-                <span class="letter">${letters[i]}</span>
-                <span>${opt}</span>
+                <span class="letter">${letters[position]}</span>
+                <span>${q.options[i]}</span>
               </div>`;
           }).join('')}
         </div>
 
         ${answered ? `
-          <div class="quiz-explanation">
+          <div class="quiz-explanation" data-focus="explanation" tabindex="-1">
             <strong>${quizState.answered === q.answer ? '✓ Correct !' : '✗ Incorrect.'}</strong>
             ${q.explanation}
           </div>
@@ -216,7 +232,7 @@ export function renderQuizResult(moduleId, quizState) {
           ? `<button class="btn btn-primary" data-action="retry-quiz">Réessayer</button>`
           : ''}
         <button class="btn btn-secondary" data-action="back-lessons">Retour aux leçons</button>
-        <button class="btn btn-secondary" data-action="back-home">Tous les modules</button>
+        <button class="btn btn-secondary" data-action="back-modules">Tous les modules</button>
       </div>
     </div>`;
 }
